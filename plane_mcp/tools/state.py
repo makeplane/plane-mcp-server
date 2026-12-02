@@ -179,7 +179,7 @@ def register(mcp: FastMCP) -> None:
             scope.namespace.delete(workspace_slug=workspace_slug, **scope.kwargs, state_id=state_id)
             return None
         except HttpError as exc:
-            if not project_id and exc.status_code == 404:
+            if action == "list" and not project_id and exc.status_code == 404:
                 return (
                     "Error: workspace-level states are not available on this Plane instance "
                     "(e.g. Community Edition). Pass project_id."
