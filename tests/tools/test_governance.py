@@ -430,3 +430,21 @@ def test_those_fields_still_work_on_a_project_state(registered, spy):
     )
 
     assert spy.recorder.only().kwargs["data"].default is True
+
+
+def test_workspace_states_404_tells_caller_to_pass_project_id(registered, spy):
+    """Community Edition has no workspace-level states route and returns 404."""
+    spy.returns["workspace_states.list"] = HttpError("Not Found", status_code=404, response={})
+
+    result = registered["state"].fn(action="list")
+
+    assert isinstance(result, str) and result.startswith("Error:")
+    assert "project_id" in result
+
+
+def test_project_scoped_404_still_raises(registered, spy):
+    """A 404 when project_id was supplied is a real missing resource, not a scope error."""
+    spy.returns["states.list"] = HttpError("Not Found", status_code=404, response={})
+
+    with pytest.raises(HttpError):
+        registered["state"].fn(action="list", project_id=PROJECT)

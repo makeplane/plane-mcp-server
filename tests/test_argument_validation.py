@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from types import SimpleNamespace
 
 import pytest
 
@@ -231,3 +232,33 @@ def test_every_transport_gets_the_check():
     for factory in (server_module.get_stdio_mcp, server_module.get_header_mcp):
         stack = [type(m).__name__ for m in factory().middleware]
         assert "ValidateActionArguments" in stack, f"{factory.__name__} is missing the check"
+
+
+def test_single_action_tool_strips_matching_action_argument():
+    """Calling get_pql_reference with {"action": "read"} strips redundant action before FastMCP validation."""
+    middleware = ValidateActionArguments()
+    seen: dict = {}
+
+    async def call_next(ctx):
+        seen["arguments"] = dict(ctx.message.arguments)
+        return "ok"
+
+    ctx = SimpleNamespace(
+        message=SimpleNamespace(name="get_pql_reference", arguments={"action": "read", "detail": "brief"})
+    )
+    result = asyncio.run(middleware.on_call_tool(ctx, call_next))
+
+    assert result == "ok"
+    assert seen["arguments"] == {"detail": "brief"}
+
+
+def test_single_action_tool_rejects_unknown_action_argument():
+    middleware = ValidateActionArguments()
+
+    async def call_next(ctx):
+        raise AssertionError("call_next should not run for an unknown action")
+
+    ctx = SimpleNamespace(message=SimpleNamespace(name="get_pql_reference", arguments={"action": "delete"}))
+    result = asyncio.run(middleware.on_call_tool(ctx, call_next))
+
+    assert "no action parameter" in str(result)
