@@ -18,6 +18,10 @@ On the host/port paths (2–4) ``REDIS_SSL`` turns on TLS for both the startup
 PING and the token store's own connection. It defaults off, except on the
 ElastiCache path (3), where it defaults on.
 
+Set ``TOKEN_STORE_ENCRYPTION_KEY`` to a Fernet key to encrypt OAuth access and
+refresh tokens at rest. Without it the selected store is used unencrypted, as
+before; values written before the key is set stay readable afterwards.
+
 Misconfigurations raise ``RuntimeError`` at startup. Reachability is verified
 eagerly with a synchronous PING.
 """
@@ -28,9 +32,11 @@ import os
 from typing import Any
 from urllib.parse import urlparse, urlunparse
 
+from cryptography.fernet import Fernet
 from fastmcp.utilities.logging import get_logger
 from key_value.aio.stores.memory import MemoryStore
 from key_value.aio.stores.redis import RedisStore
+from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
 
 logger = get_logger(__name__)
 
@@ -144,11 +150,51 @@ def _ping_redis(
     logger.info("Redis connection verified (PING succeeded)")
 
 
+def _encrypt_token_store(store: Any) -> Any:
+    """Encrypt the OAuth token store at rest when a key is configured.
+
+    FastMCP only wraps the store it builds itself in ``FernetEncryptionWrapper``;
+    a store supplied through ``client_storage`` is used as-is. Without this
+    wrapper the Plane access and refresh tokens are written to Redis as
+    plaintext, so they also end up in AOF/RDB snapshots and their backups.
+
+    Set ``TOKEN_STORE_ENCRYPTION_KEY`` to a Fernet key to enable encryption.
+    When it is unset the store is returned unchanged, and values written before
+    the key was set remain readable (the wrapper passes plaintext through).
+    """
+    raw_key = os.getenv("TOKEN_STORE_ENCRYPTION_KEY")
+    if not raw_key:
+        if isinstance(store, MemoryStore):
+            logger.info("Token store: in-memory (dev only); encryption not applied")
+        else:
+            logger.warning(
+                "Token store: encryption disabled. Set TOKEN_STORE_ENCRYPTION_KEY to a Fernet key "
+                "to encrypt OAuth tokens at rest."
+            )
+        return store
+
+    try:
+        fernet = Fernet(raw_key.strip().encode())
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError(
+            "TOKEN_STORE_ENCRYPTION_KEY is not a valid Fernet key. Generate one with: "
+            'python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"'
+        ) from exc
+
+    logger.info("Token store: encryption enabled (Fernet)")
+    return FernetEncryptionWrapper(
+        key_value=store,
+        fernet=fernet,
+        raise_on_decryption_error=False,
+    )
+
+
 def build_token_store() -> Any:
     """Select and build the OAuth token store from environment variables.
 
     See the module docstring for the selection priority. The returned object
-    is handed verbatim to ``PlaneOAuthProvider`` as ``client_storage``.
+    is handed verbatim to ``PlaneOAuthProvider`` as ``client_storage``, then
+    wrapped for encryption at rest when ``TOKEN_STORE_ENCRYPTION_KEY`` is set.
     """
     redis_url = os.getenv("REDIS_URL")
     redis_host = os.getenv("REDIS_HOST")
@@ -177,7 +223,7 @@ def build_token_store() -> Any:
         )
         store = RedisStore(client=async_client)
         logger.info("Token store: Redis (url=%s)", _redact_url(redis_url))
-        return store
+        return _encrypt_token_store(store)
 
     # 2. Static-password Redis
     if password:
@@ -199,7 +245,7 @@ def build_token_store() -> Any:
             redis_port,
             use_ssl,
         )
-        return store
+        return _encrypt_token_store(store)
 
     # 3. ElastiCache + Secrets Manager
     if secret_arn and _has_aws_credentials():
@@ -239,7 +285,7 @@ def build_token_store() -> Any:
             use_ssl,
             region,
         )
-        return store
+        return _encrypt_token_store(store)
 
     if secret_arn:
         logger.warning(
@@ -254,10 +300,10 @@ def build_token_store() -> Any:
         _ping_redis(redis_host, int(redis_port), ssl=use_ssl)
         store = RedisStore(client=_redis_client(redis_host, int(redis_port), ssl=use_ssl))
         logger.info("Token store: Redis (auth=none, host=%s, port=%s, ssl=%s)", redis_host, redis_port, use_ssl)
-        return store
+        return _encrypt_token_store(store)
 
     # 5. In-memory fallback
     logger.warning(
         "Token store: in-memory (tokens lost on restart). Set REDIS_URL or REDIS_HOST and REDIS_PORT for production."
     )
-    return MemoryStore()
+    return _encrypt_token_store(MemoryStore())
