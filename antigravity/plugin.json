@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "plane",
+  "displayName": "Plane",
+  "version": "1.0.0",
+  "logo": "assets/logo.png",
+  "description": "Plane project management via the hosted Plane MCP server at mcp.plane.so. Manage projects, work items, cycles, modules, releases, dashboards and customers, and query work items with PQL. Sign in with a Plane account on first connect.",
+  "author": {
+    "name": "Plane",
+    "url": "https://plane.so"
+  },
+  "homepage": "https://plane.so",
+  "repository": "https://github.com/makeplane/plane-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "plane",
+    "plane.so",
+    "plane mcp",
+    "project management",
+    "work items",
+    "cycles"
+  ],
+  "suggestedPrompts": [
+    "What's blocking the current cycle?",
+    "List my open urgent work items across projects",
+    "Create a bug work item for the login redirect issue"
+  ]
+}
