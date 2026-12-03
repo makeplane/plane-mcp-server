@@ -138,6 +138,12 @@ jobs:
           tag: ${{ needs.release_build_setup.outputs.release_version }}
           internal-parameters: '{"dockerfile": "./Dockerfile"}'
 
+      - name: Generate and attach SBOMs
+        uses: makeplane/actions/sbom-attest@v1.7.0
+        with:
+          image: makeplane/${{ needs.release_build_setup.outputs.dh_img_name }}
+          tag: ${{ needs.release_build_setup.outputs.release_version }}
+
   publish_release:
     if: ${{ needs.release_build_setup.outputs.build_type == 'Release' }}
     name: Build Release
