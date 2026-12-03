@@ -166,6 +166,7 @@ def test_missing_required_params_are_reported(mod, action, registered, spy):
 MEANINGFUL_ZEROS = [
     ("project", dict(action="update", project_id="p", network=0), "network"),
     ("label", dict(action="update", project_id="p", label_id="l", sort_order=0), "sort_order"),
+    ("workitem", dict(action="update", project_id="p", workitem_id="w", sort_order=0), "sort_order"),
     ("state", dict(action="update", project_id="p", state_id="s", sequence=0), "sequence"),
     (
         "project_estimate",
