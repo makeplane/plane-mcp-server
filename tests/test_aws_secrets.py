@@ -57,6 +57,7 @@ def _reset_state(monkeypatch):
         "AWS_ROLE_ARN",
         "AWS_CONTAINER_CREDENTIALS_FULL_URI",
         "AWS_SECRET_CACHE_TTL",
+        "TOKEN_STORE_ENCRYPTION_KEY",
     ):
         monkeypatch.delenv(k, raising=False)
 
