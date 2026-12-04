@@ -41,6 +41,17 @@ class ValidateActionArguments(Middleware):
         if isinstance(arguments, dict) and (message := self.rejection(context.message.name, arguments)):
             logger.warning("Plane MCP: %s", message)
             return ToolResult(content=message)
+        by_action = self._accepted.get(context.message.name)
+        if by_action is not None and len(by_action) == 1 and "action" in arguments:
+            ((only_action, _),) = by_action.items()
+            if arguments["action"] == only_action:
+                context.message.arguments = {k: v for k, v in arguments.items() if k != "action"}
+            else:
+                message = (
+                    f"Error: {context.message.name} takes no action parameter (only operation is '{only_action}')."
+                )
+                logger.warning("Plane MCP: %s", message)
+                return ToolResult(content=message)
         return await call_next(context)
 
     def rejection(self, tool: str, arguments: dict) -> str | None:

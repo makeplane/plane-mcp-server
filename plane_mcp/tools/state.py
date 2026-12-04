@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, get_args
 
 from fastmcp import FastMCP
+from plane.errors.errors import HttpError
 from plane.models.enums import CatalogGroupEnum, GroupEnum
 from plane.models.states import (
     CreateState,
@@ -149,30 +150,38 @@ def register(mcp: FastMCP) -> None:
             }
             return model(**{k: v for k, v in fields.items() if v is not None and k in model.model_fields})
 
-        if action == "list":
-            response: PaginatedStateResponse = scope.namespace.list(
-                workspace_slug=workspace_slug, **scope.kwargs, params=page_params(cursor, per_page)
-            )
-            return envelope(response)
+        try:
+            if action == "list":
+                response: PaginatedStateResponse = scope.namespace.list(
+                    workspace_slug=workspace_slug, **scope.kwargs, params=page_params(cursor, per_page)
+                )
+                return envelope(response)
 
-        if action == "create":
-            if error := needs(action, name=name, color=color):
-                return error
-            if not project_id and not group:
-                # The catalogue endpoint requires a group; the project one defaults it.
-                return missing(action, "group")
-            return scope.namespace.create(workspace_slug=workspace_slug, **scope.kwargs, data=payload(scope.create))
+            if action == "create":
+                if error := needs(action, name=name, color=color):
+                    return error
+                if not project_id and not group:
+                    # The catalogue endpoint requires a group; the project one defaults it.
+                    return missing(action, "group")
+                return scope.namespace.create(workspace_slug=workspace_slug, **scope.kwargs, data=payload(scope.create))
 
-        if not state_id:
-            return missing(action, "state_id")
+            if not state_id:
+                return missing(action, "state_id")
 
-        if action == "retrieve":
-            return scope.namespace.retrieve(workspace_slug=workspace_slug, **scope.kwargs, state_id=state_id)
+            if action == "retrieve":
+                return scope.namespace.retrieve(workspace_slug=workspace_slug, **scope.kwargs, state_id=state_id)
 
-        if action == "update":
-            return scope.namespace.update(
-                workspace_slug=workspace_slug, **scope.kwargs, state_id=state_id, data=payload(scope.update)
-            )
+            if action == "update":
+                return scope.namespace.update(
+                    workspace_slug=workspace_slug, **scope.kwargs, state_id=state_id, data=payload(scope.update)
+                )
 
-        scope.namespace.delete(workspace_slug=workspace_slug, **scope.kwargs, state_id=state_id)
-        return None
+            scope.namespace.delete(workspace_slug=workspace_slug, **scope.kwargs, state_id=state_id)
+            return None
+        except HttpError as exc:
+            if action == "list" and not project_id and exc.status_code == 404:
+                return (
+                    "Error: workspace-level states are not available on this Plane instance "
+                    "(e.g. Community Edition). Pass project_id."
+                )
+            raise
