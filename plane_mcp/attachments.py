@@ -41,6 +41,29 @@ READABLE_TEXT_TYPES: frozenset[str] = frozenset(
     }
 )
 
+
+def download_capped(url: str, name: str, limit: int, hint: str = "") -> bytes:
+    """Stream a Plane-issued storage URL, stopping once it passes `limit` bytes.
+
+    The URL comes from Plane's own API, not from the caller, so this does not
+    use the SSRF-guarded fetch that rejects private addresses -- self-hosted
+    storage (MinIO) is normally reachable only on one.
+    """
+    chunks: list[bytes] = []
+    size = 0
+    try:
+        with requests.get(url, timeout=HTTP_TIMEOUT, stream=True) as response:
+            response.raise_for_status()
+            for chunk in response.iter_content(64 * 1024):
+                size += len(chunk)
+                if size > limit:
+                    raise ValueError(f"{name!r} exceeds the {limit // 1024 // 1024} MB limit.{hint}")
+                chunks.append(chunk)
+    except requests.RequestException as exc:
+        raise ValueError(f"Failed to fetch {name!r}: {exc}") from exc
+    return b"".join(chunks)
+
+
 # ── Private / reserved network ranges (SSRF guard) ───────────────────────────
 PRIVATE_NETWORKS = [
     ipaddress.ip_network("127.0.0.0/8"),  # loopback
