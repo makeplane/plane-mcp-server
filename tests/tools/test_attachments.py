@@ -9,11 +9,13 @@ suite.
 
 from __future__ import annotations
 
+import itertools
 import socket
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+import requests
 import urllib3
 from fastmcp.utilities.types import Image
 
@@ -39,12 +41,33 @@ def _clear_proxy_env(monkeypatch):
 
 
 class _Response:
-    def __init__(self, content: bytes, headers: dict[str, str] | None = None) -> None:
-        self.content = content
+    """A `requests` streamed response yielding fixed chunks. Reading `content`
+    fails the test: the body must be streamed so an oversized file is refused
+    before it is held in memory.
+    """
+
+    def __init__(self, chunks, headers: dict[str, str] | None = None) -> None:
+        self._chunks = chunks
         self.headers = headers or {}
+        self.chunks_read = 0
+
+    def __enter__(self) -> _Response:
+        return self
+
+    def __exit__(self, *exc) -> None:
+        return None
 
     def raise_for_status(self) -> None:
         return None
+
+    @property
+    def content(self) -> bytes:
+        raise AssertionError("the body was read whole instead of streamed")
+
+    def iter_content(self, chunk_size: int):
+        for chunk in self._chunks:
+            self.chunks_read += 1
+            yield chunk
 
 
 def _fake_urlopen(status: int, headers: dict[str, str], content: bytes):
@@ -76,7 +99,7 @@ def attachment_tool(registered, spy, monkeypatch):
 
     def stub(name: str, content_type: str, payload: bytes = PNG):
         spy.returns["work_items.attachments.list"] = [_attachment(name, content_type)]
-        monkeypatch.setattr(module.requests, "get", lambda *a, **k: _Response(payload, {"Content-Type": content_type}))
+        monkeypatch.setattr(requests, "get", lambda *a, **k: _Response([payload], {"Content-Type": content_type}))
 
     return registered["workitem_attachment"].fn, spy, stub
 
@@ -114,6 +137,26 @@ def test_read_refuses_a_file_over_the_limit(attachment_tool):
 
     with pytest.raises(ValueError, match="exceeds"):
         tool(action="read", project_id=PROJECT, workitem_id=WORK_ITEM, attachment_id=ATTACHMENT)
+
+
+def test_read_stops_downloading_once_past_the_limit(attachment_tool, monkeypatch):
+    tool, _, stub = attachment_tool
+    stub("notes.txt", "text/plain")
+    chunk = b"a" * (64 * 1024)
+    response = _Response(itertools.repeat(chunk))  # a body with no end
+    seen: dict = {}
+
+    def get(url, **kwargs):
+        seen.update(kwargs)
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+
+    with pytest.raises(ValueError, match="exceeds the 1 MB limit. Use the download_url action"):
+        tool(action="read", project_id=PROJECT, workitem_id=WORK_ITEM, attachment_id=ATTACHMENT)
+
+    assert seen["stream"] is True
+    assert response.chunks_read == module.TEXT_READ_LIMIT // len(chunk) + 1
 
 
 def test_download_url_returns_the_link_and_the_name(attachment_tool):

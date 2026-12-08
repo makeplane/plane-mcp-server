@@ -12,19 +12,18 @@ import os
 from typing import Any, Literal
 from urllib.parse import urlparse
 
-import requests
 from fastmcp import FastMCP
 from fastmcp.utilities.types import Image
 from plane.errors.errors import HttpError
 
 from plane_mcp.attachments import (
-    HTTP_TIMEOUT,
     IMAGE_READ_LIMIT,
     READABLE_IMAGE_TYPES,
     READABLE_TEXT_TYPES,
     TEXT_READ_LIMIT,
     UPLOAD_SIZE_LIMIT,
     attachment_to_dict,
+    download_capped,
     fetch_validated_get,
 )
 from plane_mcp.client import get_plane_client_context
@@ -106,19 +105,8 @@ def _read(client, workspace_slug: str, project_id: str, workitem_id: str, attach
         )
 
     url = _download_url(client, workspace_slug, project_id, workitem_id, attachment_id)
-    try:
-        response = requests.get(url, timeout=HTTP_TIMEOUT)
-        response.raise_for_status()
-    except requests.RequestException as exc:
-        raise ValueError(f"Failed to fetch attachment content: {exc}") from exc
-
-    payload = response.content
     limit = IMAGE_READ_LIMIT if is_image else TEXT_READ_LIMIT
-    if len(payload) > limit:
-        raise ValueError(
-            f"{name!r} is {len(payload) / 1024 / 1024:.1f} MB, which exceeds the "
-            f"{limit // 1024 // 1024} MB limit. Use the download_url action instead."
-        )
+    payload = download_capped(url, name, limit, hint=" Use the download_url action instead.")
     if is_image:
         # FastMCP Image(format=X) sets the MIME type to "image/X", so strip the prefix.
         return Image(data=payload, format=content_type.removeprefix("image/"))

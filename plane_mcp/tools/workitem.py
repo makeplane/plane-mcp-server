@@ -11,7 +11,6 @@ import mimetypes
 from html.parser import HTMLParser
 from typing import Annotated, Any, Literal, get_args
 
-import requests
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.utilities.logging import get_logger
@@ -33,7 +32,7 @@ from plane.models.work_items import (
 )
 from pydantic import Field
 
-from plane_mcp.attachments import HTTP_TIMEOUT, IMAGE_READ_LIMIT, READABLE_IMAGE_TYPES
+from plane_mcp.attachments import IMAGE_READ_LIMIT, READABLE_IMAGE_TYPES, download_capped
 from plane_mcp.client import get_plane_client_context
 from plane_mcp.pql_reference import PQL_FIELD_HINT
 from plane_mcp.toolkit import (
@@ -228,28 +227,6 @@ def _description_image_ids(description_html: str | None) -> list[str]:
     return parser.ids
 
 
-def _download(url: str, name: str) -> bytes:
-    """Stream a Plane-issued storage URL, stopping once it passes the image limit.
-
-    The URL comes from Plane's own API, not from the caller, so this does not
-    use the SSRF-guarded fetch that rejects private addresses -- self-hosted
-    storage (MinIO) is normally reachable only on one.
-    """
-    chunks: list[bytes] = []
-    size = 0
-    try:
-        with requests.get(url, timeout=HTTP_TIMEOUT, stream=True) as response:
-            response.raise_for_status()
-            for chunk in response.iter_content(64 * 1024):
-                size += len(chunk)
-                if size > IMAGE_READ_LIMIT:
-                    raise ValueError(f"{name!r} exceeds the {IMAGE_READ_LIMIT // 1024 // 1024} MB image limit.")
-                chunks.append(chunk)
-    except requests.RequestException as exc:
-        raise ValueError(f"Failed to fetch image {name!r}: {exc}") from exc
-    return b"".join(chunks)
-
-
 def _read_description_image(client, workspace_slug: str, project_id: str, workitem_id: str, asset_id: str) -> Image:
     """Fetch an editor-embedded image.
 
@@ -287,7 +264,7 @@ def _read_description_image(client, workspace_slug: str, project_id: str, workit
     if not asset.asset_url:
         raise ValueError(f"Plane returned no download URL for image {name!r}; the file may be missing from storage.")
 
-    payload = _download(asset.asset_url, name)
+    payload = download_capped(asset.asset_url, name, IMAGE_READ_LIMIT)
 
     # FastMCP Image(format=X) sets the MIME type to "image/X", so strip the prefix.
     return Image(data=payload, format=content_type.removeprefix("image/"))

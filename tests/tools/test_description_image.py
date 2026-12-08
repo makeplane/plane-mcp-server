@@ -15,6 +15,7 @@ import requests
 from fastmcp.utilities.types import Image
 from plane.errors.errors import HttpError
 
+from plane_mcp.attachments import HTTP_TIMEOUT
 from plane_mcp.tools import workitem as module
 
 PROJECT = "project-1"
@@ -59,7 +60,7 @@ def image_tool(registered, spy, monkeypatch):
     spy.returns["workspaces.get_asset"] = SimpleNamespace(
         asset_id=ASSET, asset_url=SIGNED_URL, asset_name="screenshot.png", asset_type="image/png"
     )
-    monkeypatch.setattr(module.requests, "get", lambda url, **kwargs: _Response([PNG]))
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: _Response([PNG]))
 
     def call(asset_id: str = ASSET):
         return registered["workitem"].fn(
@@ -198,7 +199,7 @@ def test_refuses_an_unsupported_type(image_tool, content_type):
 def test_refuses_an_image_over_the_limit(image_tool, monkeypatch):
     call, _ = image_tool
     chunk = b"\x00" * (module.IMAGE_READ_LIMIT // 2 + 1)
-    monkeypatch.setattr(module.requests, "get", lambda url, **kwargs: _Response([chunk, chunk, chunk]))
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: _Response([chunk, chunk, chunk]))
 
     with pytest.raises(ValueError, match="exceeds the 5 MB"):
         call()
@@ -207,7 +208,7 @@ def test_refuses_an_image_over_the_limit(image_tool, monkeypatch):
 def test_an_image_exactly_at_the_limit_is_read(image_tool, monkeypatch):
     call, _ = image_tool
     payload = b"\x00" * module.IMAGE_READ_LIMIT
-    monkeypatch.setattr(module.requests, "get", lambda url, **kwargs: _Response([payload]))
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: _Response([payload]))
 
     assert call().data == payload
 
@@ -220,16 +221,16 @@ def test_the_download_is_streamed_with_a_timeout(image_tool, monkeypatch):
         seen.update(url=url, **kwargs)
         return _Response([PNG])
 
-    monkeypatch.setattr(module.requests, "get", capture)
+    monkeypatch.setattr(requests, "get", capture)
 
     call()
 
-    assert seen == {"url": SIGNED_URL, "timeout": module.HTTP_TIMEOUT, "stream": True}
+    assert seen == {"url": SIGNED_URL, "timeout": HTTP_TIMEOUT, "stream": True}
 
 
 def test_chunks_are_joined_in_order(image_tool, monkeypatch):
     call, _ = image_tool
-    monkeypatch.setattr(module.requests, "get", lambda url, **kwargs: _Response([PNG[:10], PNG[10:]]))
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: _Response([PNG[:10], PNG[10:]]))
 
     assert call().data == PNG
 
@@ -237,9 +238,9 @@ def test_chunks_are_joined_in_order(image_tool, monkeypatch):
 @pytest.mark.parametrize("status_code", [403, 404])
 def test_a_failed_download_is_reported(image_tool, monkeypatch, status_code):
     call, _ = image_tool
-    monkeypatch.setattr(module.requests, "get", lambda url, **kwargs: _Response([], status_code))
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: _Response([], status_code))
 
-    with pytest.raises(ValueError, match=f"Failed to fetch image.*{status_code}"):
+    with pytest.raises(ValueError, match=f"Failed to fetch.*{status_code}"):
         call()
 
 
@@ -249,9 +250,9 @@ def test_an_unreachable_storage_host_is_reported(image_tool, monkeypatch):
     def refuse(url, **kwargs):
         raise requests.ConnectionError("connection refused")
 
-    monkeypatch.setattr(module.requests, "get", refuse)
+    monkeypatch.setattr(requests, "get", refuse)
 
-    with pytest.raises(ValueError, match="Failed to fetch image.*connection refused"):
+    with pytest.raises(ValueError, match="Failed to fetch.*connection refused"):
         call()
 
 
