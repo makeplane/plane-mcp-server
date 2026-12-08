@@ -608,3 +608,35 @@ def test_any_project_role_slug_reaches_plane(role, registered, spy):
     registered["member"].fn(action="add_to_project", project_id="p-1", user_id="u-1", role_slug=role)
 
     assert spy.recorder.calls[-1].kwargs["data"].role == role
+
+
+@pytest.mark.parametrize("host_day", [8, 9], ids=["utc-host", "ist-host"])
+def test_archive_uses_same_utc_timestamp_regardless_of_host_date(host_day, registered, spy, monkeypatch):
+    import datetime as dt
+    from types import SimpleNamespace
+
+    from plane_mcp.tools import cycle
+
+    instant = dt.datetime(2026, 12, 8, 19, 30, tzinfo=dt.timezone.utc)
+
+    class HostDate(dt.date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, host_day)
+
+    class FrozenDatetime(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            if tz is None:
+                return instant.replace(tzinfo=None)
+            return instant.astimezone(tz)
+
+    monkeypatch.setattr(cycle, "date", HostDate)
+    monkeypatch.setattr(cycle, "datetime", FrozenDatetime)
+    spy.returns["cycles.retrieve"] = SimpleNamespace(id="c", end_date="2026-12-10T00:00:00Z")
+
+    registered["cycle"].fn(action="archive", project_id="p", cycle_id="c")
+
+    assert spy.recorder.methods == ["cycles.retrieve", "cycles.update", "cycles.archive"]
+    sent_end_date = spy.recorder.calls[1].kwargs["data"].end_date
+    assert dt.datetime.fromisoformat(sent_end_date) == instant, f"Sent {sent_end_date} instead of an exact end time"

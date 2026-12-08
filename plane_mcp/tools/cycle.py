@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal, get_args
 
 from fastmcp import FastMCP
@@ -113,8 +113,8 @@ def _still_running(end_date: str | None) -> bool:
     except ValueError:
         return end_date[:10] > date.today().isoformat()
     if end.tzinfo is None:
-        end = end.replace(tzinfo=timezone.utc)
-    return end > datetime.now(timezone.utc)
+        end = end.replace(tzinfo=UTC)
+    return end > datetime.now(UTC)
 
 
 def register(mcp: FastMCP) -> None:
@@ -294,7 +294,7 @@ def register(mcp: FastMCP) -> None:
                     workspace_slug=workspace_slug,
                     project_id=project_id,
                     cycle_id=cycle_id,
-                    data=UpdateCycle(end_date=today),
+                    data=UpdateCycle(end_date=datetime.now(UTC).isoformat()),
                 )
             return client.cycles.archive(workspace_slug=workspace_slug, project_id=project_id, cycle_id=cycle_id)
 
