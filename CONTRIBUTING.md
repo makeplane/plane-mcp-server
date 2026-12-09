@@ -41,7 +41,17 @@ This helps us triage and manage issues more efficiently.
 
 - Python 3.11+
 - [uv](https://docs.astral.sh/uv/) (fast Python package installer)
-- A Plane instance (cloud or self-hosted) with an API key for testing
+- A Plane instance (cloud or self-hosted) with an API key for live testing
+
+### Run the dispatch tests without a Plane instance
+
+From the repository directory, run:
+
+```bash
+uv run --python 3.12 --locked --extra dev pytest tests/tools/test_dispatch.py -q
+```
+
+This command works in PowerShell as well as Bash. These tests use a test client instead of calling the Plane API, so you do not need a Plane instance, workspace slug, or API key. The setup below is for trying the server against a live Plane instance.
 
 ### Setup the project
 
