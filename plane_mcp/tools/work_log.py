@@ -15,12 +15,12 @@ TITLE = "Work logs"
 
 ACTIONS = (
     Action("list", ("project_id", "workitem_id"), ("cursor", "per_page"), read=True),
-    Action("create", ("project_id", "workitem_id", "duration"), ("description",)),
-    Action("update", ("project_id", "workitem_id", "work_log_id"), ("duration", "description")),
+    Action("create", ("project_id", "workitem_id", "duration"), ("description", "logged_at")),
+    Action("update", ("project_id", "workitem_id", "work_log_id"), ("duration", "description", "logged_at")),
     Action("delete", ("project_id", "workitem_id", "work_log_id"), destructive=True),
 )
 
-FOOTER = "duration is in minutes."
+FOOTER = "duration is in minutes. logged_at is ISO 8601 (YYYY-MM-DD)."
 
 LEGACY = {
     "list_work_logs": "list",
@@ -44,6 +44,7 @@ def register(mcp: FastMCP) -> None:
         work_log_id: str = "",
         duration: int = 0,
         description: str = "",
+        logged_at: str = "",
         cursor: str = "",
         per_page: int = 0,
     ) -> WorkItemWorkLog | list[WorkItemWorkLog] | str | None:
@@ -65,6 +66,8 @@ def register(mcp: FastMCP) -> None:
             payload["duration"] = duration
         if description:
             payload["description"] = description
+        if logged_at:
+            payload["logged_at"] = logged_at
 
         if action == "create":
             if not duration:
