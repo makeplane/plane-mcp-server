@@ -20,6 +20,7 @@ from plane.models.estimates import (
     UpdateEstimatePoint,
 )
 from plane.models.projects import Project
+from pydantic import ValidationError
 
 from plane_mcp.client import get_plane_client_context
 from plane_mcp.toolkit import Action, build_annotations, build_description, missing, one_of, opt
@@ -164,11 +165,21 @@ def register(mcp: FastMCP) -> None:
                 return 'Error: points must be a JSON array, for example [{"value": "1", "key": 0}].'
             if not isinstance(parsed, list) or not parsed:
                 return missing(action, "points")
+            data = []
+            for index, point in enumerate(parsed):
+                if not isinstance(point, dict):
+                    return f"Error: points[{index}] must be an object."
+                try:
+                    data.append(CreateEstimatePoint(**point))
+                except ValidationError as exc:
+                    error = exc.errors(include_url=False, include_input=False)[0]
+                    field = "".join(f".{part}" for part in error["loc"])
+                    return f"Error: points[{index}]{field}: {error['msg']}."
             return estimates.create_points(
                 workspace_slug=workspace_slug,
                 project_id=project_id,
                 estimate_id=estimate_id,
-                data=[CreateEstimatePoint(**point) for point in parsed],
+                data=data,
             )
 
         if not estimate_point_id:
