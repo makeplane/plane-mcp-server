@@ -21,7 +21,7 @@ ACTIONS = (
         "update",
         ("project_id", "workitem_id", "link_id"),
         ("url", "title"),
-        note="pass at least one of url or title; only the fields you pass are changed",
+        note="pass at least one of url or title; pass an empty title to clear it",
     ),
     Action("delete", ("project_id", "workitem_id", "link_id"), destructive=True),
 )
@@ -52,7 +52,7 @@ def register(mcp: FastMCP) -> None:
         workitem_id: str = "",
         link_id: str = "",
         url: str = "",
-        title: str = "",
+        title: str | None = None,
         cursor: str = "",
         per_page: int = 0,
     ) -> WorkItemLink | list[WorkItemLink] | str | None:
@@ -91,14 +91,14 @@ def register(mcp: FastMCP) -> None:
             )
 
         if action == "update":
-            if not url and not title:
+            if not url and title is None:
                 return missing(action, "url or title")
             return client.work_items.links.update(
                 workspace_slug=workspace_slug,
                 project_id=project_id,
                 work_item_id=workitem_id,
                 link_id=link_id,
-                data=UpdateWorkItemLink(url=opt(url), title=opt(title)),
+                data=UpdateWorkItemLink(url=opt(url), title=title),
             )
 
         client.work_items.links.delete(
