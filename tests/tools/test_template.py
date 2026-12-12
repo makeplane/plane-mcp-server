@@ -15,10 +15,8 @@ import pytest
     ids=["workspace-project", "workspace-workitem", "workspace-page", "project-workitem", "project-page"],
 )
 @pytest.mark.parametrize("action", ["create", "update"])
-@pytest.mark.parametrize("with_description", [True, False], ids=["description", "omitted"])
-def test_template_summary_reaches_sdk(
-    registered, spy, kind, project_id, namespace, summary_field, action, with_description
-):
+@pytest.mark.parametrize("description", ["Saved summary", None, ""], ids=["description", "omitted", "empty"])
+def test_template_summary_reaches_sdk(registered, spy, kind, project_id, namespace, summary_field, action, description):
     arguments = {"action": action, "kind": kind, "project_id": project_id}
     expected = {}
     if action == "create":
@@ -26,13 +24,13 @@ def test_template_summary_reaches_sdk(
         expected.update(name="Starter", template_data={"name": "Templated body"})
     else:
         arguments["template_id"] = "template-1"
-        if not with_description:
+        if description is None:
             arguments["name"] = "Renamed"
             expected["name"] = "Renamed"
 
-    if with_description:
-        arguments["description"] = "Saved summary"
-        expected[summary_field] = "Saved summary"
+    if description is not None:
+        arguments["description"] = description
+        expected[summary_field] = description
 
     registered["template"].fn(**arguments)
 

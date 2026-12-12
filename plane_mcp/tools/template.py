@@ -60,8 +60,7 @@ FOOTER = (
     "template_data is a JSON object holding what gets templated -- for a work item template, "
     'the fields a work item created from it starts with, such as {"name": "Spec", '
     '"description_html": "<p>Context / Acceptance criteria</p>", "priority": "medium"}. '
-    "update merges it into what is there rather than replacing it, so pass only what changes. "
-    "description is the template's own summary, not the templated body."
+    'update merges template_data. To clear the template summary, pass description="".'
 )
 
 # Templates are new to this surface, so no retired name maps onto them.
@@ -120,7 +119,7 @@ def _body(raw: str) -> dict[str, Any] | None:
     return parsed
 
 
-def _payload(model: Any, name: str, description: str, body: dict[str, Any] | None) -> Any:
+def _payload(model: Any, name: str, description: str | None, body: dict[str, Any] | None) -> Any:
     """Build a create or update payload for whichever scope's model this is.
 
     Workspace work item and page templates use `description_html`, workspace
@@ -128,7 +127,7 @@ def _payload(model: Any, name: str, description: str, body: dict[str, Any] | Non
     `short_description`. Select the field the payload model declares.
     """
     fields: dict[str, Any] = {"name": opt(name), "template_data": body}
-    if description:
+    if description is not None:
         if "description_html" in model.model_fields:
             summary = "description_html"
         elif "description" in model.model_fields:
@@ -151,7 +150,7 @@ def register(mcp: FastMCP) -> None:
         project_id: str = "",
         template_id: str = "",
         name: str = "",
-        description: str = "",
+        description: str | None = None,
         template_data: str = "",
     ) -> Any:
         client, workspace_slug = get_plane_client_context()
@@ -193,7 +192,7 @@ def register(mcp: FastMCP) -> None:
             if action == "update":
                 if body == {}:
                     return "Error: template_data must contain at least one field."
-                if not (name or description or body):
+                if not name and description is None and not body:
                     return missing(action, "name, description or template_data")
                 return namespace.update(
                     workspace_slug=workspace_slug,
