@@ -114,6 +114,9 @@ def _settings(property_type: str, display_format: str) -> PropertySettings:
     return None
 
 
+OPTIONS_ERROR = 'Error: options must be a JSON array, for example [{"name": "Gold", "is_default": true}].'
+
+
 def _json(raw: str, expected: type):
     try:
         parsed = json.loads(raw)
@@ -164,6 +167,9 @@ def register(mcp: FastMCP) -> None:
         if action == "create":
             if error := needs(action, display_name=display_name, property_type=property_type):
                 return error
+            parsed_options = _json(options, list) if options else None
+            if options and parsed_options is None:
+                return OPTIONS_ERROR
             return properties.create(
                 workspace_slug=workspace_slug,
                 data=CreateCustomerProperty(
@@ -178,7 +184,7 @@ def register(mcp: FastMCP) -> None:
                     settings=_settings(property_type, display_format),
                     is_active=is_active,
                     is_multi=is_multi,
-                    options=_json(options, list) if options else None,
+                    options=parsed_options,
                     external_source=opt(external_source),
                     external_id=opt(external_id),
                 ),
@@ -211,6 +217,9 @@ def register(mcp: FastMCP) -> None:
             return properties.retrieve(workspace_slug=workspace_slug, property_id=property_id)
 
         if action == "update":
+            parsed_options = _json(options, list) if options else None
+            if options and parsed_options is None:
+                return OPTIONS_ERROR
             return properties.update(
                 workspace_slug=workspace_slug,
                 property_id=property_id,
@@ -221,7 +230,7 @@ def register(mcp: FastMCP) -> None:
                     is_required=is_required,
                     default_value=coerce_list(default_value, split=False),
                     is_active=is_active,
-                    options=_json(options, list) if options else None,
+                    options=parsed_options,
                     external_source=opt(external_source),
                     external_id=opt(external_id),
                 ),

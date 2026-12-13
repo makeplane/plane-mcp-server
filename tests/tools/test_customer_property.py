@@ -46,3 +46,33 @@ def test_a_customer_type_reaches_the_sdk_in_the_customer_enum(registered, spy):
     data = spy.recorder.only().kwargs["data"]
     assert data.property_type is CustomerPropertyType.RELATION
     assert data.relation_type is CustomerRelationType.USER
+
+
+@pytest.mark.parametrize("action", ["create", "update"])
+@pytest.mark.parametrize("options", ["[", '{"name": "Gold"}'], ids=["invalid-json", "object"])
+def test_options_that_are_not_a_json_array_are_refused_before_plane_sees_them(action, options, registered, spy):
+    extra = {"property_id": "prop-1"} if action == "update" else {}
+    result = registered["customer_property"].fn(
+        action=action, display_name="Tier", property_type="OPTION", options=options, **extra
+    )
+
+    assert result.startswith("Error: options must be a JSON array")
+    assert not spy.recorder.calls
+
+
+@pytest.mark.parametrize("action", ["create", "update"])
+def test_a_json_array_of_options_reaches_the_sdk(action, registered, spy):
+    extra = {"property_id": "prop-1"} if action == "update" else {}
+    registered["customer_property"].fn(
+        action=action, display_name="Tier", property_type="OPTION", options='[{"name": "Gold"}]', **extra
+    )
+
+    assert spy.recorder.only().kwargs["data"].options[0].name == "Gold"
+
+
+@pytest.mark.parametrize("action", ["create", "update"])
+def test_omitted_options_are_not_sent(action, registered, spy):
+    extra = {"property_id": "prop-1"} if action == "update" else {}
+    registered["customer_property"].fn(action=action, display_name="Tier", property_type="OPTION", **extra)
+
+    assert spy.recorder.only().kwargs["data"].options is None
