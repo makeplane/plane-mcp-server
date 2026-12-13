@@ -125,6 +125,12 @@ def test_an_unknown_action_is_left_to_the_schema(rejection):
     assert rejection("workitem", {"action": "cout", "query": "x"}) is None
 
 
+@pytest.mark.parametrize("action", [["count"], {"name": "count"}], ids=["list", "object"])
+def test_an_action_that_is_not_a_string_is_left_to_the_schema(rejection, action):
+    """A list or object cannot be looked up as an action name; the Literal reports it."""
+    assert rejection("workitem", {"action": action, "query": "x"}) is None
+
+
 def test_an_unknown_tool_is_left_to_the_server(rejection):
     assert rejection("not_a_tool", {"action": "count", "query": "x"}) is None
 
@@ -209,6 +215,15 @@ def test_a_call_with_no_action_never_reaches_plane():
     """The refusal has to replace the schema error, not arrive after a wasted call."""
     answer = _call("workitem", {"project_id": "p"})
     assert "requires an action" in answer
+    assert "403" not in answer
+
+
+@pytest.mark.parametrize("action", [["count"], {"name": "count"}], ids=["list", "object"])
+def test_an_action_that_is_not_a_string_gets_the_schema_error(action):
+    """The caller is told which actions exist, not that a value is unhashable."""
+    answer = _call("workitem", {"action": action, "project_id": "p"})
+    assert "unhashable" not in answer
+    assert "Input should be 'list'" in answer
     assert "403" not in answer
 
 
