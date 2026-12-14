@@ -37,7 +37,8 @@ Because each tool spans a whole resource, a tool-level destructive hint cannot
 separate a read from a delete, so the rule has Antigravity confirm at the action
 level before it:
 
-- deletes or removes anything (`delete`, `remove_*`, `detach*` on any tool);
+- deletes or removes anything (`delete`, `remove_*`, `detach*` on any tool), including
+  removals passed as an argument such as `remove_ids`, `detach_ids` or `unlink_ids`;
 - changes a member's workspace or project role, or removes them from a project;
 - attaches a file with `workitem_attachment upload_from_url`, which the Plane
   server fetches on the caller's behalf.

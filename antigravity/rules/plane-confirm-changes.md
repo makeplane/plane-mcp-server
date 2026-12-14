@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Apply before calling a Plane MCP tool with an action that deletes or removes something, changes a member's role, or uploads an attachment from a URL.
+description: Apply before calling a Plane MCP tool with an action or argument that deletes, removes, detaches or unlinks something, changes a member's role, or uploads an attachment from a URL.
 ---
 
 # Confirm before destructive Plane actions
@@ -26,7 +26,26 @@ any tool. Treat them as permanent.
 - Always confirm `project delete`, however the request was phrased: it takes
   the project's work items, cycles, modules and pages with it.
 - When the user may only want something out of the way, offer `archive` where
-  the tool has it (`workitem`, `project`, `cycle`, `module`, `page`).
+  the tool has it and the item qualifies. `project`, `module` and `page` archive
+  as they are. `cycle archive` first ends a cycle that is still running. A work
+  item can be archived only once it is completed or cancelled, so do not offer
+  it for an open one.
+
+## Removals passed as a parameter
+
+Some actions remove through an argument, so their name gives no warning:
+
+- `remove_ids` on `manage_workitems` takes work items out of a cycle, module,
+  milestone, release or initiative.
+- `unlink_ids` on `customer manage_workitems` unlinks work items from a customer.
+- `detach_ids` on `workitem_property manage_type_properties` detaches properties
+  from a work item type.
+- `remove_user_id` and `remove_label_id` drop assignees, subscribers and labels
+  from a work item.
+
+These drop the link and leave the item itself in place, but confirm them the
+same way: resolve what will be removed, show it, and for several items confirm
+once for the list shown.
 
 ## Role and membership changes
 
