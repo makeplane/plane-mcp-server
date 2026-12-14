@@ -45,6 +45,12 @@ ACTIONS = (
             "timezone",
             "archive_in",
             "close_in",
+            "modules",
+            "cycles",
+            "views",
+            "pages",
+            "intakes",
+            "workitem_types",
             "external_source",
             "external_id",
         ),
@@ -93,14 +99,14 @@ ACTIONS = (
             "project_updates",
             "workflows",
         ),
-        note="toggles project features on or off",
+        note="sets project feature flags",
     ),
 )
 
 FOOTER = (
     "identifier is the short work item prefix, such as ENG. network is 0 for secret or 2 for public. "
     "project_lead and default_assignee are member ids -- get them from `member list_workspace`. "
-    "Feature toggles are booleans; omitted ones are left as they are."
+    "Omitted toggles are unchanged."
 )
 
 LEGACY = {
