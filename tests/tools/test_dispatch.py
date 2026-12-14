@@ -440,6 +440,25 @@ def test_managing_initiative_workitems_with_neither_side_asks_for_one(registered
     assert not _initiative_calls(spy), "the refusal must replace the call, not follow it"
 
 
+@pytest.mark.parametrize("bad_ids", ['["w-new", 1]', '["w-new", " "]', '["w-new"'])
+def test_invalid_initiative_add_ids_do_not_apply_removals(bad_ids, registered, spy):
+    result = registered["initiative"].fn(
+        action="manage_workitems", initiative_id="i-1", add_ids=bad_ids, remove_ids="w-old"
+    )
+
+    assert result.startswith("Error: add_ids")
+    assert not spy.recorder.calls
+
+
+@pytest.mark.parametrize("action", ["add_projects", "remove_projects"])
+@pytest.mark.parametrize("bad_ids", ["[]", '["p-1", null]'])
+def test_invalid_initiative_project_ids_do_not_reach_plane(action, bad_ids, registered, spy):
+    result = registered["initiative"].fn(action=action, initiative_id="i-1", project_ids=bad_ids)
+
+    assert result.startswith("Error: project_ids")
+    assert not spy.recorder.calls
+
+
 # A link's title is the text Plane shows instead of the raw URL. The SDK and the API
 # both took it; only this surface dropped it, so a link could never be labelled.
 
