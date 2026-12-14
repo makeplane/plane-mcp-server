@@ -4,8 +4,18 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server for
 [Plane](https://plane.so). Gives an AI agent tools to read and manage projects,
 work items, cycles, modules, releases, customers and more.
 
-Built on [FastMCP](https://github.com/jlowin/fastmcp) and the official
-[`plane-sdk`](https://pypi.org/project/plane-sdk/).
+> [!IMPORTANT]
+> **The source code is no longer hosted in this repository.** Plane MCP Server is
+> now developed in a private repository, so that it can be structured alongside
+> Plane's closed-source offerings.
+>
+> **Nothing changes in how you use it.** New versions of the
+> [`plane-mcp-server`](https://pypi.org/project/plane-mcp-server/) package
+> continue to be published to PyPI, and every setup described below keeps
+> working. Only the code is no longer open here.
+>
+> This repository now holds the client plugins, the documentation and the issue
+> tracker.
 
 - **33 tools**, one per Plane resource, covering 233 operations
 - **Local or remote** — stdio, streamable HTTP, SSE
@@ -32,9 +42,21 @@ Add this to your MCP client's configuration:
 }
 ```
 
-`uvx` needs no install step. Requires Python 3.11+.
+`uvx` fetches the package from PyPI, so there is no install step. Requires
+Python 3.11+.
 
 For a self-hosted Plane, add `"PLANE_BASE_URL": "https://plane.example.com"`.
+
+## In this repository
+
+| Path | Contents |
+|---|---|
+| [`antigravity/`](antigravity/) | Plane plugin for Antigravity |
+| [`grok/`](grok/) | Plane plugin for Grok Build |
+| `README.md` | Usage, configuration and the tool reference for the published package |
+
+Both plugins connect to the hosted server at `mcp.plane.so` and sign in with
+OAuth; see each plugin's README for setup.
 
 ## Transports
 
@@ -110,7 +132,11 @@ cycle(action="archive", project_id=..., cycle_id=...)
 Every tool's description lists its actions with their required and optional
 parameters, so the catalogue is self-documenting at call time.
 
-**→ [Full tool and action reference](plane_mcp/tools/README.md)**
+**→ [Full tool and action reference](https://developers.plane.so/dev-tools/mcp-server-tools)**
+in the [Plane developer docs](https://developers.plane.so/dev-tools/mcp-server).
+
+Some resources exist at both project and workspace scope. The idiom is uniform:
+supply `project_id` for the project's own set, omit it for the workspace's.
 
 ### Querying work items
 
@@ -122,6 +148,14 @@ workitem(action="count", pql='assignees__id = "<member id>"', group_by="state_id
 ```
 
 Call `get_pql_reference` for the full syntax, operators and worked examples.
+
+### Epics
+
+There are no epic tools. An epic is a work item whose type is named "Epic":
+
+1. `workitem_type resolve` with `project_id` and `name="Epic"` → `id` is the `type_id`.
+2. `workitem create` with that `type_id`.
+3. `workitem list` with `pql='type = "<type id>"'`.
 
 ### Upgrading from the per-operation tools
 
@@ -158,7 +192,19 @@ SSRF control**: the server does not pin or validate the target's resolved
 address itself, since the proxy connects to and resolves the target
 independently. Scope `NO_PROXY` and proxy egress policy accordingly.
 
-Self-hosting the server itself:
+### Running the HTTP server yourself
+
+The published package also serves the remote transports:
+
+```bash
+uvx plane-mcp-server http           # port 8211
+```
+
+| Route | Authentication |
+|---|---|
+| `/http/mcp` | OAuth |
+| `/http/api-key/mcp` | Personal access token headers |
+| `/sse` | OAuth (deprecated) |
 
 | Variable | Purpose |
 |---|---|
@@ -189,73 +235,30 @@ Structured JSON. Each tool call logs its name, duration, status and — when
 available — an opaque user id and the workspace slug.
 
 ```bash
-export LOG_USER_INFO=false    # also log the display name (PII);
+export LOG_USER_INFO=true    # also log the display name (PII); default false
 export LOG_PAYLOADS=false    # keep request payloads out of logs; default true
 ```
 
 Only the OAuth and PAT transports carry a display name; stdio is unaffected.
 
-## Development
+## Issues and contributing
 
-```bash
-git clone https://github.com/makeplane/plane-mcp-server
-cd plane-mcp-server
-uv pip install -e ".[dev]"
-```
+The server's source is not in this repository, so code changes to the server
+cannot be submitted here. You can still:
 
-Run the server against a workspace:
-
-```bash
-PLANE_API_KEY=... PLANE_WORKSPACE_SLUG=... python -m plane_mcp stdio
-python -m plane_mcp http            # port 8211
-```
-
-Tests, format, lint:
-
-```bash
-pytest                              # no network or credentials needed
-ruff format plane_mcp/ tests/       # line length 120
-ruff check plane_mcp/ tests/        # rules E, F, I, UP, B
-```
-
-The suite runs fully offline — every action of every resource is
-executed against a stand-in that binds each call against the genuine `plane-sdk`
-signature. See [`plane_mcp/tools/README.md`](plane_mcp/tools/README.md#tests).
-
-Live integration tests are skipped unless you point them at a running server:
-
-```bash
-export PLANE_TEST_API_KEY=... PLANE_TEST_WORKSPACE_SLUG=...
-export PLANE_TEST_MCP_URL=http://localhost:8211    # optional; this is the default
-pytest tests/test_integration.py -v
-```
-
-They write real data to that workspace.
-
-### Repository layout
-
-| Path | Contents |
-|---|---|
-| `plane_mcp/__main__.py` | entry point; picks the transport from `argv[1]` |
-| `plane_mcp/server.py` | one factory per transport |
-| `plane_mcp/client.py` | resolves credentials into a `plane-sdk` client |
-| `plane_mcp/auth/` | OAuth provider and header auth |
-| `plane_mcp/tools/` | the tool surface: one module per Plane resource |
-| `plane_mcp/toolkit/` | shared building blocks for the tool surface |
-| `plane_mcp/pql_reference.py` | PQL syntax reference served to models |
-
-## Contributing
-
-Pull requests welcome. Please run `pytest` and `ruff check` before submitting; new
-tools should come with the invariants described in
-[`plane_mcp/tools/README.md`](plane_mcp/tools/README.md).
+- **Report a bug or request a feature** in
+  [issues](https://github.com/makeplane/plane-mcp-server/issues).
+- **Open a pull request** against the plugins or the documentation in this
+  repository.
+- **Report a vulnerability** privately, as described in
+  [SECURITY.md](SECURITY.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Migrating from the Node.js server
 
-`@makeplane/plane-mcp-server` (Node.js) is deprecated and unmaintained. This
-Python implementation replaces it.
+`@makeplane/plane-mcp-server` (Node.js) is deprecated and unmaintained. The
+Python package replaces it.
 
 | Node.js | Python |
 |---|---|
@@ -268,4 +271,6 @@ Replace the `command` and `args` with the stdio configuration in
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+The plugins and documentation in this repository are MIT licensed — see
+[LICENSE](LICENSE). Each release of `plane-mcp-server` on PyPI carries its own
+license terms in its package metadata.
