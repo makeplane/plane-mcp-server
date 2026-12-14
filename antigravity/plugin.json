@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "plane",
   "displayName": "Plane",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "logo": "assets/logo.png",
   "description": "Plane project management via the hosted Plane MCP server at mcp.plane.so. Manage projects, work items, cycles, modules, releases, dashboards and customers, and query work items with PQL. Sign in with a Plane account on first connect.",
   "author": {
@@ -21,8 +21,8 @@
     "cycles"
   ],
   "suggestedPrompts": [
-    "What's blocking the current cycle?",
-    "List my open urgent work items across projects",
-    "Create a bug work item for the login redirect issue"
+    "What's blocking the current cycle in Plane?",
+    "List my open urgent Plane work items across projects",
+    "Create a Plane bug work item for the login redirect issue"
   ]
 }
