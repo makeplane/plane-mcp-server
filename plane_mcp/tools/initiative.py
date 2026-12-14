@@ -7,6 +7,7 @@ redirects to that path rather than failing with a bare API error.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from fastmcp import FastMCP
@@ -112,6 +113,20 @@ def _require_native(client: Any, workspace_slug: str, fallback: str) -> None:
         raise ToolError(f"The initiatives feature is disabled for this workspace. {fallback}")
 
 
+def _parse_ids(raw: str, field: str) -> list[str]:
+    """Parse an initiative mutation list before making any SDK calls."""
+    if raw.lstrip().startswith("["):
+        try:
+            ids = json.loads(raw)
+        except ValueError as exc:
+            raise ValueError(f"{field} must be a single ID, comma-separated IDs, or a JSON array of IDs.") from exc
+    else:
+        ids = coerce_list(raw) or []
+    if any(not isinstance(value, str) or not value.strip() for value in ids):
+        raise ValueError(f"{field} must contain only non-empty string IDs.")
+    return [value.strip() for value in ids]
+
+
 def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name=NAME,
@@ -154,6 +169,22 @@ def register(mcp: FastMCP) -> None:
         absent = require(ACTIONS, action, initiative_id=initiative_id, name=name, project_ids=project_ids)
         if absent:
             return absent
+
+        add: list[str] = []
+        remove: list[str] = []
+        ids: list[str] = []
+        try:
+            if action == "manage_workitems":
+                add = _parse_ids(add_ids, "add_ids")
+                remove = _parse_ids(remove_ids, "remove_ids")
+                if not add and not remove:
+                    return missing(action, "add_ids or remove_ids")
+            elif action in ("add_projects", "remove_projects"):
+                ids = _parse_ids(project_ids, "project_ids")
+                if not ids:
+                    return "Error: project_ids must contain at least one ID."
+        except ValueError as exc:
+            return f"Error: {exc}"
 
         if action in ("list_projects", "add_projects", "remove_projects"):
             _require_native(client, workspace_slug, _PROJECTS_NEED_NATIVE)
@@ -216,10 +247,6 @@ def register(mcp: FastMCP) -> None:
                 )
                 return envelope(linked_workitems)
 
-            add = coerce_list(add_ids)
-            remove = coerce_list(remove_ids)
-            if not add and not remove:
-                return missing(action, "add_ids or remove_ids")
             # Removals first, so one call can swap an id out for another.
             if remove:
                 work_items.remove(workspace_slug=workspace_slug, initiative_id=initiative_id, work_item_ids=remove)
@@ -237,7 +264,6 @@ def register(mcp: FastMCP) -> None:
             )
             return envelope(linked)
 
-        ids = coerce_list(project_ids)
         mutate = projects.add if action == "add_projects" else projects.remove
         mutate(workspace_slug=workspace_slug, initiative_id=initiative_id, project_ids=ids)
         return None
