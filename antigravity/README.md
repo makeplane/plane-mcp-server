@@ -30,6 +30,18 @@ workitem(action="list", project_id=..., pql='state__group = "started" AND priori
 The `get_pql_reference` tool serves the full syntax on demand, so Antigravity can
 look up operators and worked examples itself rather than guessing at filters.
 
+## Safeguards
+
+The plugin ships one rule, [`rules/plane-confirm-changes.md`](rules/plane-confirm-changes.md).
+Because each tool spans a whole resource, a tool-level destructive hint cannot
+separate a read from a delete, so the rule has Antigravity confirm at the action
+level before it:
+
+- deletes or removes anything (`delete`, `remove_*`, `detach*` on any tool);
+- changes a member's workspace or project role, or removes them from a project;
+- attaches a file with `workitem_attachment upload_from_url`, which the Plane
+  server fetches on the caller's behalf.
+
 ## Setup
 
 Install the plugin from a local checkout:
@@ -46,7 +58,7 @@ agy plugin validate --strict ./antigravity
 
 On first use Antigravity opens Plane's OAuth flow in a browser; approve it and
 pick your workspace. There is nothing to configure and no API key to paste — the
-plugin ships only an endpoint URL.
+plugin's only connection setting is an endpoint URL, and it carries no credentials.
 
 ## Network endpoints
 
@@ -70,4 +82,4 @@ root README.
 
 ## License
 
-MIT — see [LICENSE](https://github.com/makeplane/plane-mcp-server/blob/main/LICENSE).
+MIT — see [LICENSE](LICENSE), a copy of the repository's root license.
