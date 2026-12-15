@@ -103,7 +103,8 @@ def _wants_model(annotation: Any) -> bool:
 
 
 def _validate(method: str, param: inspect.Parameter, annotation: Any, value: Any) -> None:
-    if annotation is inspect.Parameter.empty or annotation is Any:
+    # A string is an annotation that could not be resolved; it is not a validator.
+    if annotation is inspect.Parameter.empty or annotation is Any or isinstance(annotation, str):
         return
 
     # Pydantic happily coerces a dict into a model, but the SDK calls
@@ -136,13 +137,36 @@ def _validate(method: str, param: inspect.Parameter, annotation: Any, value: Any
 def _signature(fn: Any) -> inspect.Signature:
     # Python 3.14 evaluates annotations lazily. An SDK method named `list` that
     # is annotated `list[...]` then resolves `list` to the method itself, and
-    # inspect.signature raises TypeError. FORWARDREF keeps the unresolvable part
-    # as a ForwardRef instead; earlier Pythons evaluate eagerly and are unchanged.
+    # inspect.signature raises TypeError. FORWARDREF lets annotationlib
+    # resolve the signature without requiring every annotation to evaluate.
     if sys.version_info >= (3, 14):
         import annotationlib
 
         return inspect.signature(fn, annotation_format=annotationlib.Format.FORWARDREF)
     return inspect.signature(fn)
+
+
+def _parameter_hints(fn: Any, signature: inspect.Signature) -> dict[str, Any]:
+    """Each parameter's annotation, resolved on its own.
+
+    `get_type_hints` is all-or-nothing: one unresolvable annotation loses every
+    parameter's. Every v2 list returns `Page[T]`, a union alias that cannot be
+    subscripted at runtime, so without this a v2 list's arguments went unchecked
+    -- or worse, were checked against bare strings pydantic cannot build.
+    """
+    target = inspect.unwrap(getattr(fn, "__func__", fn))
+    hints: dict[str, Any] = {}
+    # Reuse the signature. Reading all annotations again would evaluate the
+    # same broken return type on Python 3.14.
+    for name, parameter in signature.parameters.items():
+        annotation = parameter.annotation
+        if annotation is inspect.Parameter.empty:
+            continue
+        try:
+            hints[name] = eval(annotation, target.__globals__) if isinstance(annotation, str) else annotation
+        except Exception:  # left out, and so left unchecked, like any unresolvable annotation
+            continue
+    return hints
 
 
 class _Method:
@@ -154,7 +178,7 @@ class _Method:
         try:
             self._hints = get_type_hints(fn)
         except Exception:
-            self._hints = {}
+            self._hints = _parameter_hints(fn, self._signature)
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
         bound = self._signature.bind(*args, **kwargs)

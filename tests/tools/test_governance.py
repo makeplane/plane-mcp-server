@@ -57,6 +57,13 @@ def test_project_id_selects_the_scope(workitem_type, action, extra, project_meth
     assert "project_id" not in governed.kwargs
 
 
+def test_workspace_list_still_validates_arguments_with_a_shadowed_return_type(spy):
+    """The SDK's list method shadows the built-in list in its return type on Python 3.14."""
+    with pytest.raises(TypeError, match="argument workspace_slug"):
+        spy.workspace_work_item_types.list(workspace_slug=[])
+    assert spy.recorder.calls == []
+
+
 def test_each_scope_uses_its_own_id_keyword(workitem_type):
     """One tool parameter, two SDK spellings.
 
