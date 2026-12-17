@@ -40,9 +40,10 @@ class _Scan(HTMLParser):
     def __init__(self, html: str) -> None:
         super().__init__(convert_charrefs=False)
         self._html = html
-        self._line_starts = [0]
-        for line in html.splitlines(keepends=True):
-            self._line_starts.append(self._line_starts[-1] + len(line))
+        # HTMLParser.getpos() counts lines on LF only, so the line starts must too.
+        # str.splitlines() also breaks on a lone CR, which would shift every offset
+        # after it (a CR before an LF made spans overlap and text disappear).
+        self._line_starts = [0] + [i + 1 for i, char in enumerate(html) if char == "\n"]
         self.spans: list[tuple[int, int, Any]] = []
         self.feed(html)
         self.close()

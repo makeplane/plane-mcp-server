@@ -127,6 +127,16 @@ def test_the_element_is_recognised_however_it_is_spelled(element):
     assert found == [ALICE] or "USER_MENTION" in element, element
 
 
+def test_a_lone_cr_before_an_lf_does_not_shift_the_offsets():
+    """HTMLParser.getpos counts lines on LF only; str.splitlines also splits on CR."""
+    html = f"line1\rline2\n<p>@[{ALICE}] hi</p>"
+
+    assert mention_user_ids(html) == [ALICE]
+    rendered = render_mentions(html)
+    assert rendered.startswith("line1\rline2\n<p>")
+    assert len(TAG.findall(rendered)) == 1
+
+
 def test_replacing_an_element_leaves_every_other_byte_alone():
     """Only the element's own span is rewritten, so surrounding markup -- including
     markup a pattern might have swallowed -- survives exactly."""
