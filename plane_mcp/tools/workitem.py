@@ -519,7 +519,10 @@ def register(mcp: FastMCP) -> None:
             else (add_label_id, remove_label_id, "labels")
         )
         if not add and not remove:
-            return missing(action, f"add_{field[:-1]}_id or remove_{field[:-1]}_id")
+            names = (
+                "add_user_id or remove_user_id" if action == "manage_assignee" else "add_label_id or remove_label_id"
+            )
+            return missing(action, names)
         # Either side takes one id or several, so adding three assignees is one call.
         adding, removing = coerce_list(add) or [], coerce_list(remove) or []
         current = client.work_items.retrieve(

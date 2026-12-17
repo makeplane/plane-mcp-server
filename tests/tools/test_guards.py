@@ -65,6 +65,13 @@ def _named_parameters(error: str) -> set[str]:
     return {part.strip() for part in listed.rstrip(".").split(",") if part.strip()}
 
 
+def test_manage_assignee_names_the_parameters_it_actually_takes(registered, spy):
+    """The assignee branch trimmed "assignees" to "assignee", naming params that don't exist."""
+    result = registered["workitem"].fn(action="manage_assignee", project_id="p", workitem_id="w")
+
+    assert result == "Error: action 'manage_assignee' requires: add_user_id or remove_user_id."
+
+
 def test_a_retired_tool_name_is_logged_when_resolved():
     """Scheduling the removal of these aliases needs evidence about who still calls them.
 
