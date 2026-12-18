@@ -1,34 +1,3 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual environments
-venv/
-env/
-ENV/
-.venv
-
 # IDE
 .vscode/
 .idea/
@@ -37,22 +6,6 @@ ENV/
 *~
 .DS_Store
 
-# Testing
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
-.hypothesis/
-
-# Mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
 # Environment variables
 .env
 .env.local
-.env.test.local
-
-# Ignore cursor AI rules
-.cursor/rules/codacy.mdc

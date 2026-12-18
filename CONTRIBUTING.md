@@ -1,6 +1,18 @@
 # Contributing to Plane MCP Server
 
-Thank you for showing an interest in contributing to Plane MCP Server! All kinds of contributions are valuable to us. In this guide, we will cover how you can quickly onboard and make your first contribution.
+Thank you for showing an interest in contributing to Plane MCP Server! All kinds of contributions are valuable to us.
+
+## What lives where
+
+The server's source code is developed in a private repository and is no longer hosted here. The [`plane-mcp-server`](https://pypi.org/project/plane-mcp-server/) package continues to be published to PyPI.
+
+This repository holds:
+
+- the client plugins ([`antigravity/`](antigravity/), [`grok/`](grok/))
+- the documentation for the published package ([README.md](README.md))
+- the issue tracker
+
+So code changes to the server itself cannot be submitted as pull requests here. Bug reports and feature requests are still very welcome, and are how changes to the server get started.
 
 ## Submitting an issue
 
@@ -8,7 +20,7 @@ Before submitting a new issue, please search the [issues](https://github.com/mak
 
 While we want to fix all the [issues](https://github.com/makeplane/plane-mcp-server/issues), before fixing a bug we need to be able to reproduce and confirm it. Please provide us with a minimal reproduction scenario. Having a live, reproducible scenario gives us the information without asking questions back & forth with additional questions like:
 
-- Python version and OS
+- `plane-mcp-server` version, Python version and OS
 - MCP client being used (Claude Desktop, etc.)
 - Transport method (stdio, HTTP, SSE)
 - A use-case that fails
@@ -35,88 +47,24 @@ When opening a new issue, please use a clear and concise title that follows this
 
 This helps us triage and manage issues more efficiently.
 
-## Project setup
-
-### Requirements
-
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/) (fast Python package installer)
-- A Plane instance (cloud or self-hosted) with an API key for testing
-
-### Setup the project
-
-1. Clone the repo
-
-```bash
-git clone https://github.com/makeplane/plane-mcp-server.git
-cd plane-mcp-server
-```
-
-2. Install dependencies
-
-```bash
-uv pip install -e ".[dev]"
-```
-
-3. Configure environment variables
-
-```bash
-cp .env.test .env.test.local
-# Edit .env.test.local with your Plane API credentials
-```
-
-4. Run the server locally (stdio mode)
-
-```bash
-PLANE_API_KEY="your-api-key" PLANE_WORKSPACE_SLUG="your-workspace" python -m plane_mcp stdio
-```
-
-5. Run the tests
-
-```bash
-export $(cat .env.test.local | xargs) && pytest tests/ -v
-```
-
 ## Missing a Feature?
 
-If a feature is missing, you can directly _request_ a new one [here](https://github.com/makeplane/plane-mcp-server/issues/new). If you would like to _implement_ it, an issue with your proposal must be submitted first, to be sure that we can use it. Please consider the guidelines given below.
+If a feature is missing, you can _request_ a new one [here](https://github.com/makeplane/plane-mcp-server/issues/new). Describe the Plane resource or operation you need and the workflow it would unblock.
 
-## Coding guidelines
+## Pull requests
 
-To ensure consistency throughout the source code, please keep these rules in mind as you are working:
+Pull requests are welcome for what this repository contains:
 
-- All features or bug fixes must be tested by one or more specs (unit-tests).
-- We format with [Black](https://black.readthedocs.io/) (line length: 100) and lint with [Ruff](https://docs.astral.sh/ruff/) (rules: E, F, I, UP, B; line length: 100).
-- Use Python 3.10+ union syntax (`str | None` instead of `Optional[str]`).
-- Tool functions must follow the existing pattern: use `@mcp.tool()` decorator, accept typed parameters, and return Pydantic models from `plane-sdk`.
-- Include docstrings with `Args` and `Returns` sections for all new tools.
+- **Plugins** — fixes and improvements to an existing plugin, or a plugin for a new MCP client. Follow the layout of the existing plugin directories, and include a README covering setup and the network endpoints the plugin contacts.
+- **Documentation** — corrections and clarifications to the README files.
 
-### Adding a new tool
-
-1. Create or update a module in `plane_mcp/tools/` following the existing domain organization.
-2. Implement a `register_*_tools(mcp: FastMCP)` function.
-3. Register it in `plane_mcp/tools/__init__.py`.
-4. Add tests covering the new tool.
-
-### Running checks
-
-```bash
-# Format
-black plane_mcp/
-
-# Lint
-ruff check plane_mcp/
-
-# Test
-pytest
-```
+Keep each pull request focused on one change, and describe how you checked it — for a plugin, the client and version you installed it in.
 
 ## Ways to contribute
 
 - Try the Plane MCP Server with different MCP clients and give feedback
 - Help with open [issues](https://github.com/makeplane/plane-mcp-server/issues) or [create your own](https://github.com/makeplane/plane-mcp-server/issues/new)
-- Add new tools for Plane API endpoints
-- Improve existing tool documentation and descriptions
+- Improve the plugins and the documentation
 - Report bugs
 - Propose features
 
