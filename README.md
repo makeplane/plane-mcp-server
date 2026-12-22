@@ -52,10 +52,11 @@ For a self-hosted Plane, add `"PLANE_BASE_URL": "https://plane.example.com"`.
 | Path | Contents |
 |---|---|
 | [`antigravity/`](antigravity/) | Plane plugin for Antigravity |
+| [`claude/`](claude/) | Plane plugin for Claude (Claude Code, Cowork and claude.ai) |
 | [`grok/`](grok/) | Plane plugin for Grok Build |
 | `README.md` | Usage, configuration and the tool reference for the published package |
 
-Both plugins connect to the hosted server at `mcp.plane.so` and sign in with
+All three plugins connect to the hosted server at `mcp.plane.so` and sign in with
 OAuth; see each plugin's README for setup.
 
 ## Transports
