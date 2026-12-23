@@ -8,7 +8,7 @@ The server's source code is developed in a private repository and is no longer h
 
 This repository holds:
 
-- the client plugins ([`antigravity/`](antigravity/), [`grok/`](grok/))
+- the client plugins ([`antigravity/`](antigravity/), [`claude/`](claude/), [`grok/`](grok/))
 - the documentation for the published package ([README.md](README.md))
 - the issue tracker
 
