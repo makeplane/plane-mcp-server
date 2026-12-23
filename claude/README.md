@@ -89,11 +89,10 @@ Plane's handling of the data it receives is covered by its
 
 ## Self-hosted Plane
 
-The hosted endpoint serves Plane Cloud. For a self-hosted instance, run the
-server locally over stdio against your own API URL, as described in
-[Quick start](https://github.com/makeplane/plane-mcp-server#quick-start) and
-[Transports](https://github.com/makeplane/plane-mcp-server#transports) in the
-root README.
+The hosted endpoint serves Plane Cloud. Self-hosted Commercial Edition includes its
+own MCP server: [turn it on](https://developers.plane.so/dev-tools/mcp-server-self-host)
+and connect your client to `https://<your-plane-domain>/mcp/http/mcp`. For Community
+Edition, see [Quick start](https://github.com/makeplane/plane-mcp-server#quick-start) in the root README.
 
 ## License
 

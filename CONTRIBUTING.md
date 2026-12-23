@@ -4,12 +4,12 @@ Thank you for showing an interest in contributing to Plane MCP Server! All kinds
 
 ## What lives where
 
-The server's source code is developed in a private repository and is no longer hosted here. The [`plane-mcp-server`](https://pypi.org/project/plane-mcp-server/) package continues to be published to PyPI.
+The server's source code is developed in a private repository and is no longer hosted here. v0.3.7 is the last version of the [`plane-mcp-server`](https://pypi.org/project/plane-mcp-server/) package on PyPI.
 
 This repository holds:
 
 - the client plugins ([`antigravity/`](antigravity/), [`claude/`](claude/), [`grok/`](grok/))
-- the documentation for the published package ([README.md](README.md))
+- the documentation ([README.md](README.md))
 - the issue tracker
 
 So code changes to the server itself cannot be submitted as pull requests here. Bug reports and feature requests are still very welcome, and are how changes to the server get started.
@@ -20,9 +20,9 @@ Before submitting a new issue, please search the [issues](https://github.com/mak
 
 While we want to fix all the [issues](https://github.com/makeplane/plane-mcp-server/issues), before fixing a bug we need to be able to reproduce and confirm it. Please provide us with a minimal reproduction scenario. Having a live, reproducible scenario gives us the information without asking questions back & forth with additional questions like:
 
-- `plane-mcp-server` version, Python version and OS
+- Plane edition and version. For stdio, also the `plane-mcp-server` version, Python version and OS
 - MCP client being used (Claude Desktop, etc.)
-- Transport method (stdio, HTTP, SSE)
+- Transport method (HTTP, SSE, stdio)
 - A use-case that fails
 
 Without said minimal reproduction, we won't be able to investigate all [issues](https://github.com/makeplane/plane-mcp-server/issues), and the issue might not be resolved.

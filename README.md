@@ -5,47 +5,42 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server for
 work items, cycles, modules, releases, customers and more.
 
 > [!IMPORTANT]
-> **The source code is no longer hosted in this repository.** Plane MCP Server is
-> now developed in a private repository, so that it can be structured alongside
-> Plane's closed-source offerings.
+> **The local (stdio) transport is deprecated, and v0.3.7 is the last version of
+> [`plane-mcp-server`](https://pypi.org/project/plane-mcp-server/) on PyPI.**
+> See [Quick start](#quick-start) for what to use instead, and
+> [#327](https://github.com/makeplane/plane-mcp-server/issues/327) for the
+> announcement.
 >
-> **Nothing changes in how you use it.** New versions of the
-> [`plane-mcp-server`](https://pypi.org/project/plane-mcp-server/) package
-> continue to be published to PyPI, and every setup described below keeps
-> working. Only the code is no longer open here.
->
-> This repository now holds the client plugins, the documentation and the issue
-> tracker.
+> The server's source code is developed in a private repository. This repository
+> holds the client plugins, the documentation and the issue tracker.
 
 - **33 tools**, one per Plane resource, covering 233 operations
-- **Local or remote** — stdio, streamable HTTP, SSE
-- **OAuth or API key** authentication
+- **Remote** — streamable HTTP, hosted by Plane or on your own Plane domain
+- **OAuth or access token** authentication
 
 ## Quick start
 
-Get an API key from Plane: **Workspace Settings → API tokens**.
+| Your Plane | Use |
+|---|---|
+| Plane Cloud | The hosted server at `https://mcp.plane.so/http/mcp` |
+| Self-hosted Commercial Edition | The MCP server that is included: [turn it on](https://developers.plane.so/dev-tools/mcp-server-self-host), then connect to `https://<your-plane-domain>/mcp/http/mcp` |
+| Community Edition | v0.3.7 over [stdio](#stdio--deprecated) for now. The remote server needs a Plane OAuth app, and Community Edition doesn't have OAuth apps |
 
-Add this to your MCP client's configuration:
+Add the server's URL to your MCP client and sign in with your Plane account:
 
 ```json
 {
   "mcpServers": {
     "plane": {
-      "command": "uvx",
-      "args": ["plane-mcp-server", "stdio"],
-      "env": {
-        "PLANE_API_KEY": "<your-api-key>",
-        "PLANE_WORKSPACE_SLUG": "<your-workspace-slug>"
-      }
+      "url": "https://mcp.plane.so/http/mcp"
     }
   }
 }
 ```
 
-`uvx` fetches the package from PyPI, so there is no install step. Requires
-Python 3.11+.
-
-For a self-hosted Plane, add `"PLANE_BASE_URL": "https://plane.example.com"`.
+Some clients use a different key or a settings page. See
+[Connect a client](https://developers.plane.so/dev-tools/mcp-server#connect-a-client)
+in the developer docs.
 
 ## In this repository
 
@@ -54,23 +49,17 @@ For a self-hosted Plane, add `"PLANE_BASE_URL": "https://plane.example.com"`.
 | [`antigravity/`](antigravity/) | Plane plugin for Antigravity |
 | [`claude/`](claude/) | Plane plugin for Claude (Claude Code, Cowork and claude.ai) |
 | [`grok/`](grok/) | Plane plugin for Grok Build |
-| `README.md` | Usage, configuration and the tool reference for the published package |
+| `README.md` | Usage, configuration and the tool overview |
 
 All three plugins connect to the hosted server at `mcp.plane.so` and sign in with
 OAuth; see each plugin's README for setup.
 
 ## Transports
 
-### stdio — local
+The URLs below are for Plane Cloud. On Commercial Edition, replace
+`https://mcp.plane.so` with `https://<your-plane-domain>/mcp`.
 
-Runs as a subprocess of your MCP client. Configuration as shown above; needs
-`PLANE_API_KEY` and `PLANE_WORKSPACE_SLUG`.
-
-```bash
-PLANE_API_KEY=... PLANE_WORKSPACE_SLUG=... uvx plane-mcp-server stdio
-```
-
-### HTTP with OAuth — hosted
+### HTTP with OAuth
 
 `https://mcp.plane.so/http/mcp`
 
@@ -90,9 +79,12 @@ without native remote MCP support, bridge with `mcp-remote`:
 
 Requires Node.js 22+.
 
-### HTTP with a personal access token — hosted
+### HTTP with an access token
 
 `https://mcp.plane.so/http/api-key/mcp`
+
+For CI, scripts and headless agents. Create a token under **Profile Settings →
+Personal Access Tokens** or **Workspace Settings → Access Tokens**.
 
 | Header | Value |
 |---|---|
@@ -103,8 +95,7 @@ Requires Node.js 22+.
 {
   "mcpServers": {
     "plane": {
-      "command": "npx",
-      "args": ["mcp-remote@latest", "https://mcp.plane.so/http/api-key/mcp"],
+      "url": "https://mcp.plane.so/http/api-key/mcp",
       "headers": {
         "Authorization": "Bearer <PAT>",
         "X-Workspace-slug": "<workspace-slug>"
@@ -113,6 +104,54 @@ Requires Node.js 22+.
   }
 }
 ```
+
+With `mcp-remote`, pass each header as a `--header` argument. It doesn't read a
+`headers` key:
+
+```json
+{
+  "mcpServers": {
+    "plane": {
+      "command": "npx",
+      "args": [
+        "mcp-remote@latest",
+        "https://mcp.plane.so/http/api-key/mcp",
+        "--header",
+        "Authorization:${PLANE_AUTH_HEADER}",
+        "--header",
+        "X-Workspace-slug:${PLANE_WORKSPACE_SLUG}"
+      ],
+      "env": {
+        "PLANE_AUTH_HEADER": "Bearer <PAT>",
+        "PLANE_WORKSPACE_SLUG": "<workspace-slug>"
+      }
+    }
+  }
+}
+```
+
+### stdio — deprecated
+
+Runs v0.3.7 from PyPI as a subprocess of your MCP client. v0.3.7 stays available,
+but it won't get new features or fixes. Use it for Community Edition only.
+
+```json
+{
+  "mcpServers": {
+    "plane": {
+      "command": "uvx",
+      "args": ["plane-mcp-server", "stdio"],
+      "env": {
+        "PLANE_API_KEY": "<your-api-key>",
+        "PLANE_WORKSPACE_SLUG": "<your-workspace-slug>",
+        "PLANE_BASE_URL": "https://plane.example.com"
+      }
+    }
+  }
+}
+```
+
+Requires Python 3.11+ and [`uv`](https://docs.astral.sh/uv/).
 
 ### SSE — deprecated
 
@@ -195,11 +234,15 @@ independently. Scope `NO_PROXY` and proxy egress policy accordingly.
 
 ### Running the HTTP server yourself
 
-The published package also serves the remote transports:
+Commercial Edition includes the server. To run it on its own host, use the
+`makeplane/plane-mcp-server` image. Both are described in
+[Self-host the MCP server](https://developers.plane.so/dev-tools/mcp-server-self-host).
 
-```bash
-uvx plane-mcp-server http           # port 8211
-```
+From v4.2.0, the image has the same version as Plane. Use the tag that matches
+your Plane version, not `stable`, which can be newer than your Plane. Changes are
+listed in the [Plane changelog](https://plane.so/changelog).
+
+The server listens on port 8211:
 
 | Route | Authentication |
 |---|---|
@@ -259,7 +302,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.
 ## Migrating from the Node.js server
 
 `@makeplane/plane-mcp-server` (Node.js) is deprecated and unmaintained. The
-Python package replaces it.
+remote server replaces it: connect as shown in [Quick start](#quick-start).
+
+On Community Edition, use the [stdio](#stdio--deprecated) configuration and rename
+the environment variables:
 
 | Node.js | Python |
 |---|---|
@@ -267,11 +313,9 @@ Python package replaces it.
 | `PLANE_API_HOST_URL` | `PLANE_BASE_URL` |
 | `PLANE_WORKSPACE_SLUG` | `PLANE_WORKSPACE_SLUG` |
 
-Replace the `command` and `args` with the stdio configuration in
-[Quick start](#quick-start).
-
 ## License
 
 The plugins and documentation in this repository are MIT licensed — see
 [LICENSE](LICENSE). Each release of `plane-mcp-server` on PyPI carries its own
-license terms in its package metadata.
+license terms in its package metadata. From v4.2.0, the Docker image is covered by
+the [Plane Commercial License](https://plane.so/legals/eula).
